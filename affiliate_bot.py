@@ -621,7 +621,19 @@ async def main():
     print("Bot started!")
     print(f"Watching 1 source, posting to {len(TARGET_CHANNELS)} channel(s).")
     await client.start()
+
+    # GitHub kills the step at 340 min and marks the run failed.
+    # Stop cleanly a little before that so the run ends green.
+    max_minutes = float(os.getenv("MAX_RUN_MINUTES", "335"))
+
+    async def stop_later():
+        await asyncio.sleep(max_minutes * 60)
+        print(f"Reached {max_minutes:.0f} min run limit, shutting down cleanly.")
+        await client.disconnect()
+
+    asyncio.create_task(stop_later())
     await client.run_until_disconnected()
+    print("Bot stopped.")
 
 
 if __name__ == "__main__":
