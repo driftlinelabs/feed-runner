@@ -3,11 +3,13 @@ name: Telegram Affiliate Bot
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 */6 * * *'
+    # Checks every 30 min. If the bot is already running, the new run
+    # waits in the queue and starts the moment the old one stops.
+    - cron: '*/30 * * * *'
 
 concurrency:
   group: telegram-bot
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   run-bot:
