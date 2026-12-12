@@ -141,7 +141,7 @@ def get_short_link(asin):
         else:
             print(f"Short link error: {r.text[:200]}")
     except Exception as e:
-        print(f"Short link exception: {e}")
+        print(f"Short link exception: {type(e).__name__}")
     return None
 
 
@@ -228,7 +228,7 @@ def get_expanded_urls_from_preview(message):
                 print("Found link preview data.")
                 expanded.append(wp.url)
     except Exception as e:
-        print(f"Preview extract error: {e}")
+        print(f"Preview extract error: {type(e).__name__}")
     return expanded
 
 
@@ -379,11 +379,17 @@ def scrape_amazon_product(url):
             raw_category = m.group(1).strip()
         return {"title": title, "rating": rating, "image": image, "raw_category": raw_category}
     except Exception as e:
-        print(f"Scrape error: {e}")
+        print(f"Scrape error: {type(e).__name__}")
         return {}
 
 
 # ── AI CATEGORISER ───────────────────────────────────────
+
+# The key goes in a header, never in the URL: request errors print the URL,
+# and this repo's Actions logs are public.
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+GEMINI_HEADERS = {"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"}
+
 
 def categorise_product(title, raw_category):
     categories = ["Electronics", "Fashion", "Home", "Beauty", "Sports", "General"]
@@ -393,8 +399,9 @@ def categorise_product(title, raw_category):
             f"Product: {title}\nBreadcrumb: {raw_category}\nReply with ONLY the category name."
         )
         r = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}",
+            GEMINI_URL,
             json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 10, "temperature": 0}},
+            headers=GEMINI_HEADERS,
             timeout=10
         )
         data = r.json()
@@ -403,7 +410,7 @@ def categorise_product(title, raw_category):
             if cat in categories:
                 return cat
     except Exception as e:
-        print(f"Category error: {e}")
+        print(f"Category error: {type(e).__name__}")
     combined = f"{title or ''} {raw_category or ''}".lower()
     if any(k in combined for k in ["phone", "laptop", "camera", "tv", "speaker", "headphone", "tablet", "computer", "monitor", "bulb", "fan", "refrigerator"]):
         return "Electronics"
@@ -431,15 +438,16 @@ def generate_description(title, category, message_text):
             f"Return only the description."
         )
         r = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}",
+            GEMINI_URL,
             json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 200, "temperature": 0.7}},
+            headers=GEMINI_HEADERS,
             timeout=15
         )
         data = r.json()
         if "candidates" in data:
             return data["candidates"][0]["content"]["parts"][0]["text"].strip()
     except Exception as e:
-        print(f"Description error: {e}")
+        print(f"Description error: {type(e).__name__}")
     fallbacks = {
         "Electronics": f"The {title or 'device'} is a reliable choice packed with features for Indian consumers. Check full specs and reviews on Amazon India.",
         "Fashion": f"This {title or 'item'} combines style and comfort for everyday wear. See size options and customer photos on Amazon.",
@@ -464,7 +472,7 @@ def get_deals_from_github():
             content = base64.b64decode(data["content"]).decode("utf-8")
             return json.loads(content), data["sha"]
     except Exception as e:
-        print(f"GitHub fetch error: {e}")
+        print(f"GitHub fetch error: {type(e).__name__}")
     return [], None
 
 
@@ -484,7 +492,7 @@ def push_deals_to_github(deals, sha, title="update"):
             return True
         print(f"GitHub error: {r.status_code}")
     except Exception as e:
-        print(f"GitHub push error: {e}")
+        print(f"GitHub push error: {type(e).__name__}")
     return False
 
 
@@ -614,7 +622,7 @@ async def handler(event):
         print(f"Website updated: {title[:60]}")
 
     except Exception as e:
-        print(f"Website update error: {e}")
+        print(f"Website update error: {type(e).__name__}")
 
 
 async def main():
